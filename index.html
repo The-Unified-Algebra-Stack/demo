@@ -1,952 +1,1293 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>U-A-STACK Dashboard</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U-A-STACK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c0f;
+  --bg1: #0f1217;
+  --bg2: #151a21;
+  --bg3: #1a2130;
+  --border: rgba(255,255,255,0.07);
+  --border-hi: rgba(255,255,255,0.15);
+  --text: #c8d4e0;
+  --text-muted: #4a5a6a;
+  --text-dim: #2a3848;
+  --accent: #00e5ff;
+  --accent2: #7c5cfc;
+  --green: #00ff8c;
+  --amber: #ffb300;
+  --red: #ff4466;
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'Syne', sans-serif;
+}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            color: #e2e8f0;
-            min-height: 100vh;
-            padding: 20px;
-        }
+* { margin:0; padding:0; box-sizing:border-box; }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
 
-        header {
-            margin-bottom: 30px;
-            text-align: center;
-        }
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none;
+  z-index: 1000;
+}
 
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 8px;
-            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
+/* Grid background */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
 
-        .subtitle {
-            color: #94a3b8;
-            font-size: 0.95rem;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
+.root { position:relative; z-index: 1; }
 
-        .dashboard {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-            gap: 24px;
-            margin-bottom: 30px;
-        }
+/* ── HEADER ── */
+header {
+  padding: 32px 32px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  margin-bottom: 0;
+}
 
-        .panel {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            border-radius: 12px;
-            padding: 24px;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-            transition: all 0.3s ease;
-        }
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
-        .panel:hover {
-            border-color: rgba(148, 163, 184, 0.4);
-            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
-        }
+h1 {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #fff;
+}
 
-        .panel h2 {
-            font-size: 1.4rem;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+h1 span { color: var(--accent); }
 
-        .icon {
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
+.tagline {
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 
-        .icon-replay {
-            background: rgba(34, 197, 94, 0.2);
-            color: #22c55e;
-        }
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
 
-        .icon-compose {
-            background: rgba(59, 130, 246, 0.2);
-            color: #3b82f6;
-        }
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
 
-        .icon-crdt {
-            background: rgba(139, 92, 246, 0.2);
-            color: #8b5cf6;
-        }
+@keyframes pulse-dot {
+  0%,100% { opacity:1; box-shadow: 0 0 6px var(--green); }
+  50% { opacity:0.6; box-shadow: 0 0 12px var(--green); }
+}
 
-        .content {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
+.sys-clock { color: var(--accent); font-size: 11px; }
 
-        .log-item {
-            background: rgba(15, 23, 42, 0.5);
-            border-left: 3px solid #38bdf8;
-            padding: 12px 16px;
-            border-radius: 6px;
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 0.85rem;
-            word-break: break-all;
-        }
+/* ── LAYOUT ── */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 0;
+  height: calc(100vh - 89px);
+  min-height: 600px;
+}
 
-        .log-item.checkpoint {
-            border-left-color: #22c55e;
-        }
+.panel {
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
 
-        .log-item.intent {
-            border-left-color: #f59e0b;
-        }
+.panel:last-child { border-right: none; }
 
-        .log-timestamp {
-            color: #64748b;
-            font-size: 0.75rem;
-        }
+/* Panel spanning bottom row */
+.panel-wide {
+  grid-column: 1 / -1;
+  border-right: none;
+  border-bottom: none;
+}
 
-        .log-content {
-            color: #cbd5e1;
-            margin-top: 4px;
-        }
+.panel-header {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
 
-        .button-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-top: 12px;
-        }
+.panel-title {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-        button {
-            flex: 1;
-            min-width: 120px;
-            padding: 10px 16px;
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            border: none;
-            border-radius: 6px;
-            color: white;
-            cursor: pointer;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
+.panel-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+}
 
-        button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
-        }
+.dot-cyan { background: var(--accent); box-shadow: 0 0 4px var(--accent); }
+.dot-purple { background: var(--accent2); box-shadow: 0 0 4px var(--accent2); }
+.dot-green { background: var(--green); box-shadow: 0 0 4px var(--green); }
+.dot-amber { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
 
-        button:active {
-            transform: translateY(0);
-        }
+.panel-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border-hi);
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
 
-        button.secondary {
-            background: rgba(148, 163, 184, 0.1);
-            border: 1px solid rgba(148, 163, 184, 0.3);
-            color: #cbd5e1;
-        }
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg3) transparent;
+}
 
-        button.secondary:hover {
-            background: rgba(148, 163, 184, 0.2);
-            box-shadow: none;
-        }
+.panel-body::-webkit-scrollbar { width: 3px; }
+.panel-body::-webkit-scrollbar-track { background: transparent; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
 
-        .compose-flow {
-            background: rgba(15, 23, 42, 0.5);
-            padding: 16px;
-            border-radius: 6px;
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 0.8rem;
-        }
+/* ── PANEL 1: STATE MACHINE ── */
+.state-display {
+  padding: 20px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
 
-        .compose-step {
-            color: #94a3b8;
-            padding: 8px 0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+.state-value {
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(0,229,255,0.4);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.2s ease;
+}
 
-        .compose-arrow {
-            color: #38bdf8;
-            font-weight: bold;
-        }
+.state-value.flash {
+  color: var(--green);
+  text-shadow: 0 0 20px rgba(0,255,140,0.5);
+}
 
-        .compose-fn {
-            color: #22c55e;
-            font-weight: 500;
-        }
+.state-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
 
-        .crdt-node {
-            background: rgba(15, 23, 42, 0.5);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-        }
+.hash-display {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 8px;
+  letter-spacing: 1px;
+}
 
-        .crdt-node-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
+.hash-display span { color: var(--accent2); }
 
-        .node-name {
-            color: #3b82f6;
-            font-weight: 600;
-        }
+.controls {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 
-        .node-status {
-            font-size: 0.8rem;
-            padding: 4px 8px;
-            border-radius: 4px;
-            background: rgba(34, 197, 94, 0.2);
-            color: #22c55e;
-        }
+.controls input[type="number"] {
+  background: var(--bg2);
+  border: 1px solid var(--border-hi);
+  color: var(--accent);
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  width: 70px;
+  border-radius: 4px;
+  outline: none;
+}
 
-        .node-state {
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 0.8rem;
-            color: #cbd5e1;
-            word-break: break-all;
-        }
+.controls input[type="number"]:focus { border-color: var(--accent); }
 
-        .metric {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-        }
+.btn {
+  padding: 8px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid;
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.15s ease;
+}
 
-        .metric:last-child {
-            border-bottom: none;
-        }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
 
-        .metric-label {
-            color: #94a3b8;
-        }
+.btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
 
-        .metric-value {
-            color: #38bdf8;
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-weight: 600;
-        }
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-hi);
+  color: var(--text-muted);
+}
 
-        .input-group {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
+.btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
 
-        input {
-            flex: 1;
-            padding: 10px 12px;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            border-radius: 6px;
-            color: #e2e8f0;
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 0.9rem;
-        }
+.btn-danger {
+  background: transparent;
+  border-color: rgba(255,68,102,0.4);
+  color: var(--red);
+}
 
-        input:focus {
-            outline: none;
-            border-color: #38bdf8;
-            background: rgba(15, 23, 42, 0.95);
-        }
+.btn-danger:hover { background: rgba(255,68,102,0.1); }
 
-        .divider {
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.2), transparent);
-            margin: 20px 0;
-        }
+.action-chips {
+  padding: 10px 16px;
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
 
-        .footer {
-            text-align: center;
-            color: #64748b;
-            font-size: 0.85rem;
-        }
+.chip {
+  padding: 4px 10px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid var(--border-hi);
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.12s;
+  font-family: var(--mono);
+}
 
-        .convergence-indicator {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            animation: pulse 2s infinite;
-        }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.active { background: rgba(0,229,255,0.1); border-color: var(--accent); color: var(--accent); }
 
-        .convergence-indicator.synced {
-            background: #22c55e;
-        }
+/* ── LOG ENTRIES ── */
+.log-list { padding: 8px 0; }
 
-        .convergence-indicator.syncing {
-            background: #f59e0b;
-            animation: pulse 1s infinite;
-        }
+.log-entry {
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  font-size: 11px;
+  animation: log-in 0.2s ease;
+}
 
-        @keyframes pulse {
+@keyframes log-in {
+  from { opacity:0; transform: translateX(-4px); }
+  to { opacity:1; transform: translateX(0); }
+}
 
-            0%,
-            100% {
-                opacity: 1;
-            }
+.log-time { color: var(--text-dim); font-size: 10px; white-space: nowrap; }
+.log-action { color: var(--text); }
+.log-action strong { color: var(--accent); font-weight: 500; }
+.log-hash { color: var(--accent2); font-size: 10px; white-space: nowrap; }
+.log-state { color: var(--text-muted); font-size: 10px; margin-top: 2px; }
 
-            50% {
-                opacity: 0.5;
-            }
-        }
+.log-intent-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
 
-        .scroll-area {
-            max-height: 300px;
-            overflow-y: auto;
-            padding-right: 8px;
-        }
+.intent-chip {
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+}
 
-        .scroll-area::-webkit-scrollbar {
-            width: 6px;
-        }
+.intent-LOG { background: rgba(0,229,255,0.12); color: var(--accent); }
+.intent-AUDIT { background: rgba(124,92,252,0.12); color: var(--accent2); }
+.intent-ACTION { background: rgba(0,255,140,0.1); color: var(--green); }
 
-        .scroll-area::-webkit-scrollbar-track {
-            background: rgba(148, 163, 184, 0.1);
-            border-radius: 3px;
-        }
+/* ── PANEL 2: REDUCER COMPOSITION ── */
+.phi-diagram {
+  padding: 16px;
+}
 
-        .scroll-area::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.3);
-            border-radius: 3px;
-        }
+.phi-stage {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 0;
+  position: relative;
+}
 
-        .scroll-area::-webkit-scrollbar-thumb:hover {
-            background: rgba(148, 163, 184, 0.5);
-        }
-    </style>
+.phi-box {
+  flex: 1;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  transition: all 0.2s;
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+
+.phi-box::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 3px 0 0 3px;
+}
+
+.phi-box.type-input::before { background: var(--text-muted); }
+.phi-box.type-base::before { background: var(--green); }
+.phi-box.type-proj::before { background: var(--accent); }
+.phi-box.type-con1::before { background: var(--accent2); }
+.phi-box.type-con2::before { background: var(--amber); }
+.phi-box.type-output::before { background: var(--green); }
+
+.phi-box.active {
+  background: var(--bg3);
+  border-color: var(--border-hi);
+}
+
+.phi-box.active.type-base { border-color: rgba(0,255,140,0.3); }
+.phi-box.active.type-proj { border-color: rgba(0,229,255,0.3); }
+.phi-box.active.type-con1 { border-color: rgba(124,92,252,0.3); }
+.phi-box.active.type-con2 { border-color: rgba(255,179,0,0.3); }
+
+.phi-label {
+  font-size: 11px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.type-base .phi-label { color: var(--green); }
+.type-proj .phi-label { color: var(--accent); }
+.type-con1 .phi-label { color: var(--accent2); }
+.type-con2 .phi-label { color: var(--amber); }
+.type-input .phi-label, .type-output .phi-label { color: var(--text-muted); }
+
+.phi-desc {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.phi-result {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.phi-result.has-value { color: var(--green); font-style: normal; }
+
+.phi-connector {
+  width: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.phi-spacer { height: 6px; }
+
+.phi-math {
+  margin: 12px 0;
+  padding: 10px 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+
+.phi-math strong { color: var(--accent); }
+
+.phi-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.phi-metric {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.phi-metric-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.phi-metric-lab {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* ── PANEL 3: CRDT NODES ── */
+.crdt-toolbar {
+  padding: 10px 16px;
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.node-grid {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.node-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  position: relative;
+  transition: all 0.3s ease;
+  animation: node-in 0.25s ease;
+}
+
+@keyframes node-in {
+  from { opacity:0; transform: scale(0.96); }
+  to { opacity:1; transform: scale(1); }
+}
+
+.node-card.partitioned { border-color: rgba(255,68,102,0.4); }
+.node-card.synced { border-color: rgba(0,255,140,0.25); }
+
+.node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.node-id {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.node-badges {
+  display: flex;
+  gap: 4px;
+}
+
+.badge {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.badge-synced { background: rgba(0,255,140,0.1); color: var(--green); }
+.badge-init { background: rgba(74,90,106,0.3); color: var(--text-muted); }
+.badge-partition { background: rgba(255,68,102,0.15); color: var(--red); }
+
+.node-vals {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.node-val {
+  text-align: center;
+}
+
+.node-val-num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.node-val-num.accent { color: var(--accent); }
+
+.node-val-lab {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+.node-hash {
+  margin-top: 8px;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+.node-hash span { color: var(--accent2); }
+
+.crdt-convergence {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.conv-stat {
+  text-align: center;
+  padding: 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.conv-stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.conv-stat-lab {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* ── PANEL 4: BOTTOM - INTENT LOG ── */
+.intent-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+}
+
+.intent-header-row {
+  display: grid;
+  grid-template-columns: 100px 80px 80px 1fr;
+  gap: 16px;
+  padding: 8px 20px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+}
+
+.intent-rows {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg3) transparent;
+}
+
+.intent-row {
+  display: grid;
+  grid-template-columns: 100px 80px 80px 1fr;
+  gap: 16px;
+  padding: 7px 20px;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(255,255,255,0.025);
+  align-items: center;
+  animation: slide-up 0.2s ease;
+  transition: background 0.1s;
+}
+
+.intent-row:hover { background: rgba(255,255,255,0.02); }
+
+@keyframes slide-up {
+  from { opacity:0; transform: translateY(4px); }
+  to { opacity:1; transform: translateY(0); }
+}
+
+.intent-ts { color: var(--text-dim); font-size: 10px; }
+.intent-type-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.intent-node { color: var(--accent); font-size: 10px; }
+.intent-payload { color: var(--text-muted); font-size: 10px; }
+
+.empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes glow-pulse {
+  0%,100% { opacity:1; }
+  50% { opacity:0.6; }
+}
+
+/* ── RESPONSIVE SCROLLBAR ── */
+.panel-body.fill {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── MINI SPARKLINE ── */
+.sparkline-wrap {
+  padding: 10px 16px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sparkline-label {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+canvas.spark { width: 100%; height: 36px; display: block; }
+
+</style>
 </head>
-
 <body>
-    <div class="container">
-        <header>
-            <h1>U-A-STACK Dashboard</h1>
-            <div class="subtitle">Deterministic · Distributed · Verified</div>
-        </header>
+<div class="root">
 
-        <div class="dashboard">
-            <!-- Panel 1: State Transition Replay -->
-            <div class="panel">
-                <h2>
-                    <span class="icon icon-replay">▶</span>
-                    State Transition Replay
-                </h2>
-                <div class="content">
-                    <div class="input-group">
-                        <input type="text" id="transitionInput" placeholder="Enter action (e.g., increment)" value="increment">
-                        <input type="number" id="amountInput" placeholder="Amount" value="5" style="max-width: 100px;">
-                        <button onclick="app.executeTransition()">Execute</button>
-                    </div>
+<header>
+  <div class="brand">
+    <h1>U-A-<span>STACK</span></h1>
+    <div class="tagline">Deterministic · Distributed · Algebraically Verified</div>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span>ALL SYSTEMS NOMINAL</span>
+    <span style="color:var(--border-hi)">│</span>
+    <span id="clock" class="sys-clock">00:00:00.000</span>
+    <span style="color:var(--border-hi)">│</span>
+    <span>ΦVER 2.0</span>
+  </div>
+</header>
 
-                    <div class="scroll-area">
-                        <div id="logContainer"></div>
-                    </div>
+<div class="workspace">
 
-                    <div class="divider"></div>
+  <!-- PANEL 1: STATE MACHINE -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="panel-dot dot-cyan"></span>
+        State Transitions
+      </div>
+      <span class="panel-badge">REPLAY</span>
+    </div>
+    <div class="panel-body fill">
 
-                    <div class="metric">
-                        <span class="metric-label">Current State</span>
-                        <span class="metric-value" id="currentState">{ value: 0 }</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Checkpoint #</span>
-                        <span class="metric-value" id="checkpointCount">0</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Hash Chain</span>
-                        <span class="metric-value" id="hashChain" style="font-size: 0.75rem; word-break: break-all;">N/A</span>
-                    </div>
+      <div class="state-display">
+        <div class="state-value" id="stateVal">0</div>
+        <div class="state-label">Current value</div>
+        <div class="hash-display">CHAIN: <span id="hashDisplay">00000000</span></div>
+      </div>
 
-                    <div class="button-group">
-                        <button onclick="app.reset()">Reset</button>
-                        <button class="secondary" onclick="app.exportLog()">Export Log</button>
-                    </div>
-                </div>
-            </div>
+      <div class="sparkline-wrap">
+        <div class="sparkline-label">Value history</div>
+        <canvas class="spark" id="sparkCanvas" height="36"></canvas>
+      </div>
 
-            <!-- Panel 2: Reducer Composition -->
-            <div class="panel">
-                <h2>
-                    <span class="icon icon-compose">⚙</span>
-                    Reducer Composition (Φ)
-                </h2>
-                <div class="content">
-                    <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 12px;">
-                        Φ = C₂ ∘ C₁ ∘ P (Projections → Constraints)
-                    </p>
+      <div class="controls">
+        <input type="number" id="amountIn" value="5" min="1">
+        <button class="btn btn-primary" onclick="app.exec('increment')">+ INC</button>
+        <button class="btn btn-ghost" onclick="app.exec('decrement')">− DEC</button>
+        <button class="btn btn-danger" onclick="app.reset()">RST</button>
+      </div>
 
-                    <div class="compose-flow">
-                        <div class="compose-step">
-                            <span class="compose-fn">INPUT</span>
-                            <span class="compose-arrow">→</span>
-                            <span style="color: #cbd5e1;">Incoming action</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-arrow">↓</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-fn">P (Projection)</span>
-                            <span class="compose-arrow">→</span>
-                            <span style="color: #cbd5e1;">Floor at 0</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-arrow">↓</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-fn">C₁ (Constraint)</span>
-                            <span class="compose-arrow">→</span>
-                            <span style="color: #cbd5e1;">Emit LOG intent</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-arrow">↓</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-fn">C₂ (Constraint)</span>
-                            <span class="compose-arrow">→</span>
-                            <span style="color: #cbd5e1;">Emit AUDIT intent</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-arrow">↓</span>
-                        </div>
-                        <div class="compose-step">
-                            <span class="compose-fn">OUTPUT</span>
-                            <span class="compose-arrow">→</span>
-                            <span style="color: #38bdf8;">[newState, intents[]]</span>
-                        </div>
-                    </div>
+      <div class="action-chips">
+        <span class="chip active" data-action="increment" onclick="app.selectAction(this)">increment</span>
+        <span class="chip" data-action="decrement" onclick="app.selectAction(this)">decrement</span>
+        <span class="chip" data-action="double" onclick="app.selectAction(this)">double</span>
+        <span class="chip" data-action="halve" onclick="app.selectAction(this)">halve</span>
+        <span class="chip" data-action="reset" onclick="app.selectAction(this)">reset</span>
+      </div>
 
-                    <div class="divider"></div>
+      <div style="padding:8px 0; flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--bg3) transparent;">
+        <div class="log-list" id="logList">
+          <div class="empty-state">No transitions yet.<br>Execute an action above.</div>
+        </div>
+      </div>
 
-                    <div class="metric">
-                        <span class="metric-label">Composed Reducers</span>
-                        <span class="metric-value">3</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Projections (P)</span>
-                        <span class="metric-value">1</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Constraints (C)</span>
-                        <span class="metric-value">2</span>
-                    </div>
+      <div style="padding:10px 16px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted); flex-shrink:0;">
+        <span>CHECKPOINTS: <span id="cpCount" style="color:var(--accent)">0</span></span>
+        <span>INTENTS: <span id="intentCount" style="color:var(--accent2)">0</span></span>
+        <button class="btn btn-ghost" style="padding:4px 10px; font-size:9px;" onclick="app.exportLog()">EXPORT</button>
+      </div>
+    </div>
+  </div>
 
-                    <div class="button-group">
-                        <button class="secondary" onclick="app.logComposition()">View Details</button>
-                    </div>
-                </div>
-            </div>
+  <!-- PANEL 2: REDUCER COMPOSITION -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="panel-dot dot-purple"></span>
+        Reducer Composition Φ
+      </div>
+      <span class="panel-badge">PIPELINE</span>
+    </div>
+    <div class="panel-body" style="overflow-y:auto; padding:14px;">
 
-            <!-- Panel 3: CRDT Convergence Monitor -->
-            <div class="panel">
-                <h2>
-                    <span class="icon icon-crdt">🔄</span>
-                    CRDT Convergence Monitor
-                </h2>
-                <div class="content">
-                    <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 12px;">
-                        Multi-node state synchronization via gossip & CMA verification
-                    </p>
+      <div class="phi-math">
+        <strong>Φ</strong> = C₂ ∘ C₁ ∘ P ∘ <strong>baseReducer</strong>
+      </div>
 
-                    <div class="scroll-area" id="nodesContainer">
-                        <!-- Dynamically populated -->
-                    </div>
+      <div class="phi-diagram" style="padding:0; display:flex; flex-direction:column; gap:6px;">
 
-                    <div class="divider"></div>
-
-                    <div class="metric">
-                        <span class="metric-label">Active Nodes</span>
-                        <span class="metric-value" id="nodeCount">0</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Gossip Rounds</span>
-                        <span class="metric-value" id="gossipCount">0</span>
-                    </div>
-                    <div class="metric">
-                        <span class="metric-label">Overall Convergence</span>
-                        <span class="metric-value" id="convergenceStatus">
-                            <span class="convergence-indicator synced"></span>
-                            Synced
-                        </span>
-                    </div>
-
-                    <div class="button-group">
-                        <button onclick="app.addNode()">Add Node</button>
-                        <button onclick="app.triggerGossip()">Gossip Sync</button>
-                        <button class="secondary" onclick="app.partitionNetwork()">Partition</button>
-                    </div>
-                </div>
-            </div>
+        <div class="phi-box type-input" id="phi-input">
+          <div class="phi-label">INPUT</div>
+          <div class="phi-desc">Incoming (action, state) pair</div>
+          <div class="phi-result" id="phi-in-val">awaiting action…</div>
         </div>
 
-        <div class="divider"></div>
+        <div style="text-align:center; color:var(--text-dim); font-size:12px;">↓</div>
 
-        <div class="footer">
-            <p>
-                U-A-STACK Dashboard • Pure Functional State Management • All logic verified deterministic<br>
-                <em>No mocks, no simulations. Pure algebraic composition on pure functions.</em>
-            </p>
+        <div class="phi-box type-base" id="phi-base">
+          <div class="phi-label">baseReducer</div>
+          <div class="phi-desc">Counter transitions — inc / dec / double / halve / reset</div>
+          <div class="phi-result" id="phi-base-val">—</div>
         </div>
+
+        <div style="text-align:center; color:var(--text-dim); font-size:12px;">↓</div>
+
+        <div class="phi-box type-proj" id="phi-p">
+          <div class="phi-label">P — Projection</div>
+          <div class="phi-desc">Floor at 0. Enforces non-negative invariant.</div>
+          <div class="phi-result" id="phi-p-val">—</div>
+        </div>
+
+        <div style="text-align:center; color:var(--text-dim); font-size:12px;">↓</div>
+
+        <div class="phi-box type-con1" id="phi-c1">
+          <div class="phi-label">C₁ — LOG Constraint</div>
+          <div class="phi-desc">Emits LOG intent with state snapshot. Pure output.</div>
+          <div class="phi-result" id="phi-c1-val">—</div>
+        </div>
+
+        <div style="text-align:center; color:var(--text-dim); font-size:12px;">↓</div>
+
+        <div class="phi-box type-con2" id="phi-c2">
+          <div class="phi-label">C₂ — AUDIT Constraint</div>
+          <div class="phi-desc">Emits AUDIT intent for checkpoint ledger.</div>
+          <div class="phi-result" id="phi-c2-val">—</div>
+        </div>
+
+        <div style="text-align:center; color:var(--text-dim); font-size:12px;">↓</div>
+
+        <div class="phi-box type-output" id="phi-out">
+          <div class="phi-label">OUTPUT</div>
+          <div class="phi-desc">[newState, intents[]] — pure, no side effects</div>
+          <div class="phi-result" id="phi-out-val">—</div>
+        </div>
+
+      </div>
+
+      <div class="phi-metrics" style="margin-top:12px;">
+        <div class="phi-metric">
+          <div class="phi-metric-val">1</div>
+          <div class="phi-metric-lab">Projections</div>
+        </div>
+        <div class="phi-metric">
+          <div class="phi-metric-val">2</div>
+          <div class="phi-metric-lab">Constraints</div>
+        </div>
+        <div class="phi-metric">
+          <div class="phi-metric-val" id="phi-total-runs">0</div>
+          <div class="phi-metric-lab">Φ Runs</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANEL 3: CRDT -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="panel-dot dot-green"></span>
+        CRDT Convergence
+      </div>
+      <span class="panel-badge">GOSSIP</span>
     </div>
 
-    <script>
-        // ============================================================================
-        // PURE FUNCTIONAL STATE MANAGEMENT
-        // ============================================================================
+    <div class="crdt-toolbar">
+      <button class="btn btn-primary" style="flex:1;" onclick="app.addNode()">+ NODE</button>
+      <button class="btn btn-ghost" style="flex:1;" onclick="app.gossip()">⇄ SYNC</button>
+      <button class="btn btn-danger" style="flex:1;" onclick="app.partition()">⚡ SPLIT</button>
+    </div>
 
-        /**
-         * Pure function: Hash chain using simple iteration
-         * Input: previousHash (string), data (any)
-         * Output: newHash (string)
-         */
-        const computeHash = (previousHash, data) => {
-            const combined = previousHash + JSON.stringify(data);
-            let hash = 0;
-            for (let i = 0; i < combined.length; i++) {
-                const char = combined.charCodeAt(i);
-                hash = ((hash << 5) - hash) + char;
-                hash = hash & hash; // 32-bit integer
-            }
-            return Math.abs(hash).toString(16).slice(0, 8);
-        };
+    <div class="panel-body" style="overflow-y:auto; flex:1;">
+      <div class="node-grid" id="nodeGrid">
+        <div class="empty-state">No nodes active.<br>Click + NODE to spawn.</div>
+      </div>
+    </div>
 
-        /**
-         * Pure projection: Floor at zero
-         * Input: state
-         * Output: [newState, intents]
-         */
-        const projectionFloorAtZero = (state) => [{
-                ...state,
-                value: Math.max(0, state.value)
-            },
-            []
-        ];
+    <div class="crdt-convergence">
+      <div class="conv-stat">
+        <div class="conv-stat-val" id="nodeCount">0</div>
+        <div class="conv-stat-lab">Active nodes</div>
+      </div>
+      <div class="conv-stat">
+        <div class="conv-stat-val" id="gossipRounds">0</div>
+        <div class="conv-stat-lab">Gossip rounds</div>
+      </div>
+    </div>
+  </div>
 
-        /**
-         * Pure constraint 1: Emit LOG intent
-         * Input: state
-         * Output: [state, intents]
-         */
-        const constraintLogIntent = (state) => [
-            state,
-            [{
-                type: 'LOG',
-                msg: `State: ${state.value}`,
-                timestamp: Date.now()
-            }]
-        ];
+  <!-- PANEL 4: INTENT STREAM (full width bottom) -->
+  <div class="panel panel-wide" style="height:160px; border-top:1px solid var(--border);">
+    <div class="panel-header" style="padding:10px 20px 9px;">
+      <div class="panel-title">
+        <span class="panel-dot dot-amber"></span>
+        Intent Stream
+      </div>
+      <span class="panel-badge">LIVE</span>
+    </div>
+    <div class="intent-stream">
+      <div class="intent-header-row">
+        <span>Timestamp</span>
+        <span>Type</span>
+        <span>Source</span>
+        <span>Payload</span>
+      </div>
+      <div class="intent-rows" id="intentRows">
+        <div class="empty-state" style="padding:16px 20px;">No intents yet. Execute an action or add a CRDT node.</div>
+      </div>
+    </div>
+  </div>
 
-        /**
-         * Pure constraint 2: Emit AUDIT intent
-         * Input: state
-         * Output: [state, intents]
-         */
-        const constraintAuditIntent = (state) => [
-            state,
-            [{
-                type: 'AUDIT',
-                checkpoint: true,
-                timestamp: Date.now()
-            }]
-        ];
+</div><!-- .workspace -->
+</div><!-- .root -->
 
-        /**
-         * Pure base reducer: Counter transitions
-         * Input: state, action
-         * Output: [newState, intents]
-         */
-        const baseCounterReducer = (state, action) => {
-            if (action.type === 'increment') {
-                return [{
-                        ...state,
-                        value: state.value + (action.amount || 1)
-                    },
-                    [{
-                        type: 'ACTION',
-                        action: 'increment',
-                        amount: action.amount || 1
-                    }]
-                ];
-            }
-            if (action.type === 'reset') {
-                return [{
-                        ...state,
-                        value: 0
-                    },
-                    [{
-                        type: 'ACTION',
-                        action: 'reset'
-                    }]
-                ];
-            }
-            return [state, []];
-        };
+<script>
+// ============================================================================
+// PURE FUNCTIONS
+// ============================================================================
 
-        /**
-         * Pure composition: Compose multiple reducers left-to-right
-         * (P then C₁ then C₂)
-         */
-        const composeReducers = (state, action, reducers) => {
-            let currentState = state;
-            let allIntents = [];
+const computeHash = (prev, data) => {
+  const s = prev + JSON.stringify(data);
+  let h = 0;
+  for (let i=0; i<s.length; i++) { h = Math.imul(31,h) + s.charCodeAt(i) | 0; }
+  return (h >>> 0).toString(16).padStart(8,'0');
+};
 
-            for (const reducer of reducers) {
-                const [nextState, intents] = reducer(currentState);
-                currentState = nextState;
-                allIntents = allIntents.concat(intents);
-            }
+const baseReducer = (state, action) => {
+  switch(action.type) {
+    case 'increment': return [{ ...state, value: state.value + (action.amount||1) }, [{type:'ACTION',action:'increment',amount:action.amount||1}]];
+    case 'decrement': return [{ ...state, value: state.value - (action.amount||1) }, [{type:'ACTION',action:'decrement',amount:action.amount||1}]];
+    case 'double': return [{ ...state, value: state.value * 2 }, [{type:'ACTION',action:'double'}]];
+    case 'halve': return [{ ...state, value: Math.floor(state.value / 2) }, [{type:'ACTION',action:'halve'}]];
+    case 'reset': return [{ ...state, value: 0 }, [{type:'ACTION',action:'reset'}]];
+    default: return [state, []];
+  }
+};
 
-            return [currentState, allIntents];
-        };
+const projection = state => [{ ...state, value: Math.max(0, state.value) }, []];
+const c1 = state => [state, [{type:'LOG', msg:`state=${state.value}`, ts:Date.now()}]];
+const c2 = state => [state, [{type:'AUDIT', checkpoint:true, ts:Date.now()}]];
 
-        /**
-         * Pure reducer composition for counter with all layers
-         */
-        const counterPhi = (state, action) => {
-            const [afterBase, baseIntents] = baseCounterReducer(state, action);
-            const [afterProjection, projIntents] = projectionFloorAtZero(afterBase);
-            const [afterC1, c1Intents] = constraintLogIntent(afterProjection);
-            const [finalState, c2Intents] = constraintAuditIntent(afterC1);
+const counterPhi = (state, action) => {
+  const [s1, i0] = baseReducer(state, action);
+  const [s2, i1] = projection(s1);
+  const [s3, i2] = c1(s2);
+  const [s4, i3] = c2(s3);
+  return [s4, [...i0,...i1,...i2,...i3]];
+};
 
-            return [
-                finalState,
-                [...baseIntents, ...projIntents, ...c1Intents, ...c2Intents]
-            ];
-        };
+const crdtMerge = (a,b) => ({ value: Math.max(a.value, b.value) });
+const makeNode = id => ({ id, state:{value:0}, hash:'00000000', gossip:0, partitioned:false, version:0 });
 
-        /**
-         * Pure CRDT merge: Commutative, Associative, Idempotent
-         * For simple counter: max operation is monotonic
-         */
-        const mergeCounterStates = (state1, state2) => ({
-            value: Math.max(state1.value, state2.value)
-        });
+// ============================================================================
+// APP STATE
+// ============================================================================
 
-        /**
-         * Pure node state: Complete node snapshot
-         */
-        const createNode = (id) => ({
-            id,
-            state: {
-                value: 0
-            },
-            log: [],
-            hashChain: '00000000',
-            checkpointCount: 0,
-            gossipCount: 0
-        });
+const app = {
+  state: { value: 0 },
+  hash: '00000000',
+  log: [],
+  intents: [],
+  nodes: [],
+  totalGossip: 0,
+  phiRuns: 0,
+  valueHistory: [],
+  selectedAction: 'increment',
 
-        /**
-         * Pure node update: Apply transition and return new node
-         */
-        const updateNode = (node, action) => {
-            const [newState, intents] = counterPhi(node.state, action);
-            const newHash = computeHash(node.hashChain, newState);
-            const newLog = [
-                ...node.log,
-                {
-                    type: 'transition',
-                    action,
-                    state: newState,
-                    hash: newHash,
-                    intents,
-                    timestamp: Date.now()
-                }
-            ];
+  selectAction(el) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    this.selectedAction = el.dataset.action;
+  },
 
-            return {
-                ...node,
-                state: newState,
-                log: newLog,
-                hashChain: newHash,
-                checkpointCount: node.checkpointCount + 1
-            };
-        };
+  exec(forceAction) {
+    const action = forceAction || this.selectedAction;
+    const amount = parseInt(document.getElementById('amountIn').value) || 1;
+    const act = { type: action, amount };
 
-        /**
-         * Pure gossip: Merge remote state into local
-         */
-        const gossipNode = (local, remote) => ({
-            ...local,
-            state: mergeCounterStates(local.state, remote.state),
-            gossipCount: local.gossipCount + 1
-        });
+    // Animate phi pipeline
+    this.animatePhi(act);
 
-        /**
-         * Pure intent executor: Log to console (simulated effect)
-         */
-        const executeIntent = (intent) => {
-            console.log(`[${intent.type}]`, intent);
-            return true;
-        };
+    const [newState, intents] = counterPhi(this.state, act);
+    const newHash = computeHash(this.hash, newState);
 
-        // ============================================================================
-        // APPLICATION STATE & UI
-        // ============================================================================
+    this.state = newState;
+    this.hash = newHash;
+    this.phiRuns++;
 
-        const app = {
-            // Main checkpoint log
-            checkpointLog: [],
-            hashChain: '00000000',
-            currentState: {
-                value: 0
-            },
+    this.log.unshift({ action: act, state: newState, hash: newHash, intents, ts: Date.now() });
+    this.intents.unshift(...intents.map(i => ({ ...i, source:'main', ts: Date.now() })));
+    this.valueHistory.push(newState.value);
+    if (this.valueHistory.length > 40) this.valueHistory.shift();
 
-            // CRDT nodes
-            nodes: [],
+    this.renderAll();
+  },
 
-            /**
-             * Pure: Execute single transition
-             */
-            executeTransition() {
-                const action = document.getElementById('transitionInput').value;
-                const amount = parseInt(document.getElementById('amountInput').value) || 1;
+  animatePhi(action) {
+    const stages = ['phi-input','phi-base','phi-p','phi-c1','phi-c2','phi-out'];
+    stages.forEach((id, i) => {
+      const el = document.getElementById(id);
+      setTimeout(() => {
+        el.classList.add('active');
+        setTimeout(() => el.classList.remove('active'), 400);
+      }, i * 80);
+    });
 
-                const parsedAction = action === 'increment' ?
-                    {
-                        type: 'increment',
-                        amount
-                    } :
-                    action === 'reset' ?
-                    {
-                        type: 'reset'
-                    } :
-                    {
-                        type: action,
-                        amount
-                    };
+    // Update phi display values
+    const amount = action.amount || 1;
+    setTimeout(() => {
+      document.getElementById('phi-in-val').textContent = `action: ${action.type}(${amount})`;
+      document.getElementById('phi-in-val').classList.add('has-value');
+    }, 0);
+    setTimeout(() => {
+      const [s1] = baseReducer(this.state, action);
+      document.getElementById('phi-base-val').textContent = `→ value: ${s1.value}`;
+      document.getElementById('phi-base-val').classList.add('has-value');
+    }, 80);
+    setTimeout(() => {
+      const [s1] = baseReducer(this.state, action);
+      const [s2] = projection(s1);
+      document.getElementById('phi-p-val').textContent = `→ value: ${s2.value} (floor ≥0)`;
+      document.getElementById('phi-p-val').classList.add('has-value');
+    }, 160);
+    setTimeout(() => {
+      document.getElementById('phi-c1-val').textContent = `→ emits LOG intent`;
+      document.getElementById('phi-c1-val').classList.add('has-value');
+    }, 240);
+    setTimeout(() => {
+      document.getElementById('phi-c2-val').textContent = `→ emits AUDIT intent`;
+      document.getElementById('phi-c2-val').classList.add('has-value');
+    }, 320);
+    setTimeout(() => {
+      const [ns] = counterPhi(this.state, action);
+      document.getElementById('phi-out-val').textContent = `[{value:${ns.value}}, 3 intents]`;
+      document.getElementById('phi-out-val').classList.add('has-value');
+    }, 400);
+  },
 
-                const [newState, intents] = counterPhi(this.currentState, parsedAction);
+  reset() {
+    this.state = { value:0 };
+    this.hash = '00000000';
+    this.log = [];
+    this.intents = [];
+    this.nodes = [];
+    this.totalGossip = 0;
+    this.phiRuns = 0;
+    this.valueHistory = [];
+    ['phi-in-val','phi-base-val','phi-p-val','phi-c1-val','phi-c2-val','phi-out-val'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = id === 'phi-in-val' ? 'awaiting action…' : '—';
+      el.classList.remove('has-value');
+    });
+    this.renderAll();
+  },
 
-                // Update hash chain
-                const newHash = computeHash(this.hashChain, newState);
+  addNode() {
+    const id = `node-${String.fromCharCode(65 + this.nodes.length)}`;
+    const node = makeNode(id);
+    // New nodes inherit current main state
+    node.state = { ...this.state };
+    node.hash = this.hash;
+    this.nodes.push(node);
+    this.intents.unshift({ type:'SPAWN', source:id, ts:Date.now(), msg:`Node ${id} initialised` });
+    this.renderAll();
+  },
 
-                // Record in checkpoint log
-                this.checkpointLog.push({
-                    type: 'checkpoint',
-                    index: this.checkpointLog.length,
-                    action: parsedAction,
-                    newState,
-                    hash: newHash,
-                    intents,
-                    timestamp: Date.now()
-                });
+  gossip() {
+    if (this.nodes.length < 2) { return; }
+    // Pairwise merge all nodes
+    const merged = this.nodes.map(n => n.state);
+    const globalMax = merged.reduce((acc,s) => crdtMerge(acc,s), merged[0]);
+    this.nodes = this.nodes.map(n => ({
+      ...n,
+      state: { ...globalMax },
+      gossip: n.gossip + 1,
+      partitioned: false
+    }));
+    this.totalGossip++;
+    this.intents.unshift({ type:'GOSSIP', source:'net', ts:Date.now(), msg:`Converged to value=${globalMax.value}` });
+    this.renderAll();
+  },
 
-                // Execute intents (pure side effect boundary)
-                intents.forEach(executeIntent);
+  partition() {
+    if (this.nodes.length < 1) { return; }
+    // Increment node-0 without gossiping
+    const n = this.nodes[0];
+    const [ns] = counterPhi(n.state, { type:'increment', amount:7 });
+    this.nodes[0] = { ...n, state:ns, partitioned:true, version:n.version+1 };
+    this.intents.unshift({ type:'PARTITION', source:n.id, ts:Date.now(), msg:`value diverged to ${ns.value}` });
+    this.renderAll();
+  },
 
-                // Update app state
-                this.currentState = newState;
-                this.hashChain = newHash;
+  exportLog() {
+    console.log(JSON.stringify({ log:this.log, state:this.state, hash:this.hash, nodes:this.nodes }, null, 2));
+    alert('Full log exported to browser console.');
+  },
 
-                this.render();
-            },
+  renderAll() {
+    this.renderStatePanel();
+    this.renderNodes();
+    this.renderIntents();
+    this.drawSparkline();
+    document.getElementById('phi-total-runs').textContent = this.phiRuns;
+  },
 
-            /**
-             * Pure: Reset to initial state
-             */
-            reset() {
-                this.checkpointLog = [];
-                this.hashChain = '00000000';
-                this.currentState = {
-                    value: 0
-                };
-                this.nodes = [];
-                document.getElementById('transitionInput').value = 'increment';
-                document.getElementById('amountInput').value = '5';
-                this.render();
-            },
+  renderStatePanel() {
+    const v = document.getElementById('stateVal');
+    v.textContent = this.state.value;
+    v.classList.add('flash');
+    setTimeout(() => v.classList.remove('flash'), 200);
 
-            /**
-             * Pure: Export log as JSON
-             */
-            exportLog() {
-                const exported = JSON.stringify({
-                    checkpointLog: this.checkpointLog,
-                    finalState: this.currentState,
-                    hashChain: this.hashChain,
-                    nodeCount: this.nodes.length,
-                    timestamp: Date.now()
-                }, null, 2);
+    document.getElementById('hashDisplay').textContent = this.hash;
+    document.getElementById('cpCount').textContent = this.log.length;
+    document.getElementById('intentCount').textContent = this.intents.length;
 
-                console.log('Log export:', exported);
-                alert('Log exported to console. See developer tools.');
-            },
+    const list = document.getElementById('logList');
+    if (this.log.length === 0) {
+      list.innerHTML = '<div class="empty-state">No transitions yet.<br>Execute an action above.</div>';
+      return;
+    }
+    list.innerHTML = this.log.slice(0,20).map(e => {
+      const t = new Date(e.ts).toTimeString().slice(0,8);
+      const chips = e.intents.map(i =>
+        `<span class="intent-chip intent-${i.type}">${i.type}</span>`
+      ).join('');
+      return `<div class="log-entry">
+        <span class="log-time">${t}</span>
+        <div>
+          <div class="log-action"><strong>${e.action.type}</strong>${e.action.amount !== undefined ? `(${e.action.amount})` : ''}</div>
+          <div class="log-state">val=${e.state.value}</div>
+          <div class="log-intent-row">${chips}</div>
+        </div>
+        <span class="log-hash">${e.hash}</span>
+      </div>`;
+    }).join('');
+  },
 
-            /**
-             * Pure: Log composition details
-             */
-            logComposition() {
-                console.log(`Φ Composition:
-  1. Base Reducer: counterReducer(state, action)
-  2. Projection P: projectionFloorAtZero(state) [commutative]
-  3. Constraint C₁: constraintLogIntent(state) [ordered]
-  4. Constraint C₂: constraintAuditIntent(state) [ordered]
-  
-  Φ = C₂ ∘ C₁ ∘ P ∘ baseCounterReducer
+  renderNodes() {
+    const grid = document.getElementById('nodeGrid');
+    document.getElementById('nodeCount').textContent = this.nodes.length;
+    document.getElementById('gossipRounds').textContent = this.totalGossip;
 
-Current composition verified deterministic and algebraically sound.`);
-                alert('Composition logged to console.');
-            },
+    if (this.nodes.length === 0) {
+      grid.innerHTML = '<div class="empty-state">No nodes active.<br>Click + NODE to spawn.</div>';
+      return;
+    }
 
-            /**
-             * Pure: Add new CRDT node
-             */
-            addNode() {
-                const newNodeId = `node-${this.nodes.length + 1}`;
-                const newNode = createNode(newNodeId);
-                this.nodes = [...this.nodes, newNode];
-                this.render();
-            },
+    const allVals = this.nodes.map(n => n.state.value);
+    const allSame = allVals.every(v => v === allVals[0]);
 
-            /**
-             * Pure: Trigger gossip synchronization
-             */
-            triggerGossip() {
-                if (this.nodes.length < 2) {
-                    alert('Need at least 2 nodes for gossip.');
-                    return;
-                }
+    grid.innerHTML = this.nodes.map(n => {
+      const cls = n.partitioned ? 'partitioned' : (allSame && this.nodes.length > 1 ? 'synced' : '');
+      const badge = n.partitioned ? '<span class="badge badge-partition">DIVERGED</span>'
+                  : n.gossip > 0  ? '<span class="badge badge-synced">SYNCED</span>'
+                  :                  '<span class="badge badge-init">INIT</span>';
+      return `<div class="node-card ${cls}">
+        <div class="node-header">
+          <span class="node-id">${n.id}</span>
+          <div class="node-badges">${badge}</div>
+        </div>
+        <div class="node-vals">
+          <div class="node-val">
+            <div class="node-val-num accent">${n.state.value}</div>
+            <div class="node-val-lab">Value</div>
+          </div>
+          <div class="node-val">
+            <div class="node-val-num">${n.gossip}</div>
+            <div class="node-val-lab">Gossip</div>
+          </div>
+          <div class="node-val">
+            <div class="node-val-num">${n.version}</div>
+            <div class="node-val-lab">Version</div>
+          </div>
+        </div>
+        <div class="node-hash">HASH: <span>${n.hash}</span></div>
+      </div>`;
+    }).join('');
+  },
 
-                // Pure gossip: pairwise merge from node 0 → 1
-                const node0 = this.nodes[0];
-                const node1 = this.nodes[1];
+  renderIntents() {
+    const rows = document.getElementById('intentRows');
+    if (this.intents.length === 0) {
+      rows.innerHTML = '<div class="empty-state" style="padding:16px 20px;">No intents yet.</div>';
+      return;
+    }
 
-                const node0After = gossipNode(node0, node1.state);
-                const node1After = gossipNode(node1, node0.state);
+    const colors = { LOG:'var(--accent)', AUDIT:'var(--accent2)', ACTION:'var(--green)', GOSSIP:'var(--amber)', SPAWN:'#888', PARTITION:'var(--red)' };
+    const bgs = { LOG:'rgba(0,229,255,0.1)', AUDIT:'rgba(124,92,252,0.1)', ACTION:'rgba(0,255,140,0.08)', GOSSIP:'rgba(255,179,0,0.1)', SPAWN:'rgba(255,255,255,0.05)', PARTITION:'rgba(255,68,102,0.12)' };
 
-                this.nodes = [{
-                        ...node0After
-                    },
-                    {
-                        ...node1After
-                    },
-                    ...this.nodes.slice(2)
-                ];
+    rows.innerHTML = this.intents.slice(0,50).map(i => {
+      const t = new Date(i.ts).toTimeString().slice(0,12);
+      const col = colors[i.type] || 'var(--text-muted)';
+      const bg = bgs[i.type] || 'transparent';
+      const payload = i.msg || (i.action ? `action=${i.action}` : i.checkpoint ? 'checkpoint=true' : '');
+      return `<div class="intent-row">
+        <span class="intent-ts">${t}</span>
+        <span><span class="intent-type-badge" style="background:${bg};color:${col}">${i.type}</span></span>
+        <span class="intent-node">${i.source||'main'}</span>
+        <span class="intent-payload">${payload}</span>
+      </div>`;
+    }).join('');
+  },
 
-                this.render();
-            },
+  drawSparkline() {
+    const canvas = document.getElementById('sparkCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.offsetWidth;
+    const h = 36;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0,0,w,h);
 
-            /**
-             * Pure: Simulate network partition (separate states)
-             */
-            partitionNetwork() {
-                if (this.nodes.length < 2) {
-                    alert('Need at least 2 nodes.');
-                    return;
-                }
+    const data = this.valueHistory;
+    if (data.length < 2) return;
 
-                // Increment value on node 0 without merging
-                const updatedNode0 = updateNode(this.nodes[0], {
-                    type: 'increment',
-                    amount: 3
-                });
-                this.nodes[0] = updatedNode0;
+    const min = Math.min(...data);
+    const max = Math.max(...data);
+    const range = max - min || 1;
+    const pts = data.map((v,i) => [
+      (i / (data.length-1)) * w,
+      h - ((v-min)/range) * (h-4) - 2
+    ]);
 
-                this.render();
-            },
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], h);
+    pts.forEach(([x,y]) => ctx.lineTo(x,y));
+    ctx.lineTo(pts[pts.length-1][0], h);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,'rgba(0,229,255,0.2)');
+    grad.addColorStop(1,'rgba(0,229,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
 
-            /**
-             * Pure: Render all panels
-             */
-            render() {
-                this.renderLogPanel();
-                this.renderNodesPanel();
-            },
+    // Line
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    pts.forEach(([x,y]) => ctx.lineTo(x,y));
+    ctx.strokeStyle = 'rgba(0,229,255,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
 
-            /**
-             * Pure: Render checkpoint log
-             */
-            renderLogPanel() {
-                const container = document.getElementById('logContainer');
-                const recentLog = this.checkpointLog.slice(-10);
+    // Last point dot
+    const last = pts[pts.length-1];
+    ctx.beginPath();
+    ctx.arc(last[0], last[1], 3, 0, Math.PI*2);
+    ctx.fillStyle = '#00e5ff';
+    ctx.fill();
+  }
+};
 
-                container.innerHTML = recentLog.map((entry, idx) => {
-                    const timestamp = new Date(entry.timestamp).toLocaleTimeString();
-                    return `
-            <div class="log-item checkpoint">
-              <div class="log-timestamp">[${timestamp}] Checkpoint #${entry.index}</div>
-              <div class="log-content">
-                Action: <strong>${entry.action.type}</strong> ${entry.action.amount ? `(${entry.action.amount})` : ''}<br>
-                State: <strong>${JSON.stringify(entry.newState)}</strong><br>
-                Hash: <code>${entry.hash}</code><br>
-                Intents: ${entry.intents.length}
-              </div>
-            </div>
-          `;
-                }).join('');
+// Clock
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,12);
+}, 50);
 
-                // Update metrics
-                document.getElementById('currentState').textContent = JSON.stringify(this.currentState);
-                document.getElementById('checkpointCount').textContent = this.checkpointLog.length;
-                document.getElementById('hashChain').textContent = this.hashChain;
-            },
-
-            /**
-             * Pure: Render CRDT nodes
-             */
-            renderNodesPanel() {
-                const container = document.getElementById('nodesContainer');
-
-                if (this.nodes.length === 0) {
-                    container.innerHTML = '<div style="text-align: center; color: #64748b; padding: 20px;">No nodes. Click "Add Node" to start.</div>';
-                } else {
-                    container.innerHTML = this.nodes.map(node => {
-                        const status = node.gossipCount > 0 ? 'Synced' : 'Initial';
-                        return `
-              <div class="crdt-node">
-                <div class="crdt-node-header">
-                  <span class="node-name">${node.id}</span>
-                  <span class="node-status">${status}</span>
-                </div>
-                <div class="node-state">
-                  State: ${JSON.stringify(node.state)}<br>
-                  Hash: ${node.hashChain}<br>
-                  Gossip: ${node.gossipCount} rounds
-                </div>
-              </div>
-            `;
-                    }).join('');
-                }
-
-                document.getElementById('nodeCount').textContent = this.nodes.length;
-                document.getElementById('gossipCount').textContent = this.nodes.reduce((sum, n) => sum + n.gossipCount, 0);
-            }
-        };
-
-        // Initial render
-        app.render();
-    </script>
+// Init render
+app.renderAll();
+</script>
 </body>
-
 </html>
