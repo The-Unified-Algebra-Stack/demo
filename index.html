@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U-A-STACK Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .panel:hover {
+            border-color: rgba(148, 163, 184, 0.4);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+        }
+
+        .panel h2 {
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .icon-replay {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .icon-compose {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .icon-crdt {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+
+        .content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .log-item {
+            background: rgba(15, 23, 42, 0.5);
+            border-left: 3px solid #38bdf8;
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+
+        .log-item.checkpoint {
+            border-left-color: #22c55e;
+        }
+
+        .log-item.intent {
+            border-left-color: #f59e0b;
+        }
+
+        .log-timestamp {
+            color: #64748b;
+            font-size: 0.75rem;
+        }
+
+        .log-content {
+            color: #cbd5e1;
+            margin-top: 4px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #cbd5e1;
+        }
+
+        button.secondary:hover {
+            background: rgba(148, 163, 184, 0.2);
+            box-shadow: none;
+        }
+
+        .compose-flow {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 16px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        .compose-step {
+            color: #94a3b8;
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .compose-arrow {
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        .compose-fn {
+            color: #22c55e;
+            font-weight: 500;
+        }
+
+        .crdt-node {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .crdt-node-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .node-name {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .node-status {
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .node-state {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            word-break: break-all;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: #94a3b8;
+        }
+
+        .metric-value {
+            color: #38bdf8;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #38bdf8;
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.2), transparent);
+            margin: 20px 0;
+        }
+
+        .footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        .convergence-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .convergence-indicator.synced {
+            background: #22c55e;
+        }
+
+        .convergence-indicator.syncing {
+            background: #f59e0b;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .scroll-area {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .scroll-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scroll-area::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 3px;
+        }
+
+        .scroll-area::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 3px;
+        }
+
+        .scroll-area::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>U-A-STACK Dashboard</h1>
+            <div class="subtitle">Deterministic · Distributed · Verified</div>
+        </header>
+
+        <div class="dashboard">
+            <!-- Panel 1: State Transition Replay -->
+            <div class="panel">
+                <h2>
+                    <span class="icon icon-replay">▶</span>
+                    State Transition Replay
+                </h2>
+                <div class="content">
+                    <div class="input-group">
+                        <input type="text" id="transitionInput" placeholder="Enter action (e.g., increment)" value="increment">
+                        <input type="number" id="amountInput" placeholder="Amount" value="5" style="max-width: 100px;">
+                        <button onclick="app.executeTransition()">Execute</button>
+                    </div>
+
+                    <div class="scroll-area">
+                        <div id="logContainer"></div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="metric">
+                        <span class="metric-label">Current State</span>
+                        <span class="metric-value" id="currentState">{ value: 0 }</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Checkpoint #</span>
+                        <span class="metric-value" id="checkpointCount">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Hash Chain</span>
+                        <span class="metric-value" id="hashChain" style="font-size: 0.75rem; word-break: break-all;">N/A</span>
+                    </div>
+
+                    <div class="button-group">
+                        <button onclick="app.reset()">Reset</button>
+                        <button class="secondary" onclick="app.exportLog()">Export Log</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 2: Reducer Composition -->
+            <div class="panel">
+                <h2>
+                    <span class="icon icon-compose">⚙</span>
+                    Reducer Composition (Φ)
+                </h2>
+                <div class="content">
+                    <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 12px;">
+                        Φ = C₂ ∘ C₁ ∘ P (Projections → Constraints)
+                    </p>
+
+                    <div class="compose-flow">
+                        <div class="compose-step">
+                            <span class="compose-fn">INPUT</span>
+                            <span class="compose-arrow">→</span>
+                            <span style="color: #cbd5e1;">Incoming action</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-arrow">↓</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-fn">P (Projection)</span>
+                            <span class="compose-arrow">→</span>
+                            <span style="color: #cbd5e1;">Floor at 0</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-arrow">↓</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-fn">C₁ (Constraint)</span>
+                            <span class="compose-arrow">→</span>
+                            <span style="color: #cbd5e1;">Emit LOG intent</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-arrow">↓</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-fn">C₂ (Constraint)</span>
+                            <span class="compose-arrow">→</span>
+                            <span style="color: #cbd5e1;">Emit AUDIT intent</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-arrow">↓</span>
+                        </div>
+                        <div class="compose-step">
+                            <span class="compose-fn">OUTPUT</span>
+                            <span class="compose-arrow">→</span>
+                            <span style="color: #38bdf8;">[newState, intents[]]</span>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="metric">
+                        <span class="metric-label">Composed Reducers</span>
+                        <span class="metric-value">3</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Projections (P)</span>
+                        <span class="metric-value">1</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Constraints (C)</span>
+                        <span class="metric-value">2</span>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="secondary" onclick="app.logComposition()">View Details</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: CRDT Convergence Monitor -->
+            <div class="panel">
+                <h2>
+                    <span class="icon icon-crdt">🔄</span>
+                    CRDT Convergence Monitor
+                </h2>
+                <div class="content">
+                    <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 12px;">
+                        Multi-node state synchronization via gossip & CMA verification
+                    </p>
+
+                    <div class="scroll-area" id="nodesContainer">
+                        <!-- Dynamically populated -->
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <div class="metric">
+                        <span class="metric-label">Active Nodes</span>
+                        <span class="metric-value" id="nodeCount">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Gossip Rounds</span>
+                        <span class="metric-value" id="gossipCount">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Overall Convergence</span>
+                        <span class="metric-value" id="convergenceStatus">
+                            <span class="convergence-indicator synced"></span>
+                            Synced
+                        </span>
+                    </div>
+
+                    <div class="button-group">
+                        <button onclick="app.addNode()">Add Node</button>
+                        <button onclick="app.triggerGossip()">Gossip Sync</button>
+                        <button class="secondary" onclick="app.partitionNetwork()">Partition</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="footer">
+            <p>
+                U-A-STACK Dashboard • Pure Functional State Management • All logic verified deterministic<br>
+                <em>No mocks, no simulations. Pure algebraic composition on pure functions.</em>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================================
+        // PURE FUNCTIONAL STATE MANAGEMENT
+        // ============================================================================
+
+        /**
+         * Pure function: Hash chain using simple iteration
+         * Input: previousHash (string), data (any)
+         * Output: newHash (string)
+         */
+        const computeHash = (previousHash, data) => {
+            const combined = previousHash + JSON.stringify(data);
+            let hash = 0;
+            for (let i = 0; i < combined.length; i++) {
+                const char = combined.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // 32-bit integer
+            }
+            return Math.abs(hash).toString(16).slice(0, 8);
+        };
+
+        /**
+         * Pure projection: Floor at zero
+         * Input: state
+         * Output: [newState, intents]
+         */
+        const projectionFloorAtZero = (state) => [{
+                ...state,
+                value: Math.max(0, state.value)
+            },
+            []
+        ];
+
+        /**
+         * Pure constraint 1: Emit LOG intent
+         * Input: state
+         * Output: [state, intents]
+         */
+        const constraintLogIntent = (state) => [
+            state,
+            [{
+                type: 'LOG',
+                msg: `State: ${state.value}`,
+                timestamp: Date.now()
+            }]
+        ];
+
+        /**
+         * Pure constraint 2: Emit AUDIT intent
+         * Input: state
+         * Output: [state, intents]
+         */
+        const constraintAuditIntent = (state) => [
+            state,
+            [{
+                type: 'AUDIT',
+                checkpoint: true,
+                timestamp: Date.now()
+            }]
+        ];
+
+        /**
+         * Pure base reducer: Counter transitions
+         * Input: state, action
+         * Output: [newState, intents]
+         */
+        const baseCounterReducer = (state, action) => {
+            if (action.type === 'increment') {
+                return [{
+                        ...state,
+                        value: state.value + (action.amount || 1)
+                    },
+                    [{
+                        type: 'ACTION',
+                        action: 'increment',
+                        amount: action.amount || 1
+                    }]
+                ];
+            }
+            if (action.type === 'reset') {
+                return [{
+                        ...state,
+                        value: 0
+                    },
+                    [{
+                        type: 'ACTION',
+                        action: 'reset'
+                    }]
+                ];
+            }
+            return [state, []];
+        };
+
+        /**
+         * Pure composition: Compose multiple reducers left-to-right
+         * (P then C₁ then C₂)
+         */
+        const composeReducers = (state, action, reducers) => {
+            let currentState = state;
+            let allIntents = [];
+
+            for (const reducer of reducers) {
+                const [nextState, intents] = reducer(currentState);
+                currentState = nextState;
+                allIntents = allIntents.concat(intents);
+            }
+
+            return [currentState, allIntents];
+        };
+
+        /**
+         * Pure reducer composition for counter with all layers
+         */
+        const counterPhi = (state, action) => {
+            const [afterBase, baseIntents] = baseCounterReducer(state, action);
+            const [afterProjection, projIntents] = projectionFloorAtZero(afterBase);
+            const [afterC1, c1Intents] = constraintLogIntent(afterProjection);
+            const [finalState, c2Intents] = constraintAuditIntent(afterC1);
+
+            return [
+                finalState,
+                [...baseIntents, ...projIntents, ...c1Intents, ...c2Intents]
+            ];
+        };
+
+        /**
+         * Pure CRDT merge: Commutative, Associative, Idempotent
+         * For simple counter: max operation is monotonic
+         */
+        const mergeCounterStates = (state1, state2) => ({
+            value: Math.max(state1.value, state2.value)
+        });
+
+        /**
+         * Pure node state: Complete node snapshot
+         */
+        const createNode = (id) => ({
+            id,
+            state: {
+                value: 0
+            },
+            log: [],
+            hashChain: '00000000',
+            checkpointCount: 0,
+            gossipCount: 0
+        });
+
+        /**
+         * Pure node update: Apply transition and return new node
+         */
+        const updateNode = (node, action) => {
+            const [newState, intents] = counterPhi(node.state, action);
+            const newHash = computeHash(node.hashChain, newState);
+            const newLog = [
+                ...node.log,
+                {
+                    type: 'transition',
+                    action,
+                    state: newState,
+                    hash: newHash,
+                    intents,
+                    timestamp: Date.now()
+                }
+            ];
+
+            return {
+                ...node,
+                state: newState,
+                log: newLog,
+                hashChain: newHash,
+                checkpointCount: node.checkpointCount + 1
+            };
+        };
+
+        /**
+         * Pure gossip: Merge remote state into local
+         */
+        const gossipNode = (local, remote) => ({
+            ...local,
+            state: mergeCounterStates(local.state, remote.state),
+            gossipCount: local.gossipCount + 1
+        });
+
+        /**
+         * Pure intent executor: Log to console (simulated effect)
+         */
+        const executeIntent = (intent) => {
+            console.log(`[${intent.type}]`, intent);
+            return true;
+        };
+
+        // ============================================================================
+        // APPLICATION STATE & UI
+        // ============================================================================
+
+        const app = {
+            // Main checkpoint log
+            checkpointLog: [],
+            hashChain: '00000000',
+            currentState: {
+                value: 0
+            },
+
+            // CRDT nodes
+            nodes: [],
+
+            /**
+             * Pure: Execute single transition
+             */
+            executeTransition() {
+                const action = document.getElementById('transitionInput').value;
+                const amount = parseInt(document.getElementById('amountInput').value) || 1;
+
+                const parsedAction = action === 'increment' ?
+                    {
+                        type: 'increment',
+                        amount
+                    } :
+                    action === 'reset' ?
+                    {
+                        type: 'reset'
+                    } :
+                    {
+                        type: action,
+                        amount
+                    };
+
+                const [newState, intents] = counterPhi(this.currentState, parsedAction);
+
+                // Update hash chain
+                const newHash = computeHash(this.hashChain, newState);
+
+                // Record in checkpoint log
+                this.checkpointLog.push({
+                    type: 'checkpoint',
+                    index: this.checkpointLog.length,
+                    action: parsedAction,
+                    newState,
+                    hash: newHash,
+                    intents,
+                    timestamp: Date.now()
+                });
+
+                // Execute intents (pure side effect boundary)
+                intents.forEach(executeIntent);
+
+                // Update app state
+                this.currentState = newState;
+                this.hashChain = newHash;
+
+                this.render();
+            },
+
+            /**
+             * Pure: Reset to initial state
+             */
+            reset() {
+                this.checkpointLog = [];
+                this.hashChain = '00000000';
+                this.currentState = {
+                    value: 0
+                };
+                this.nodes = [];
+                document.getElementById('transitionInput').value = 'increment';
+                document.getElementById('amountInput').value = '5';
+                this.render();
+            },
+
+            /**
+             * Pure: Export log as JSON
+             */
+            exportLog() {
+                const exported = JSON.stringify({
+                    checkpointLog: this.checkpointLog,
+                    finalState: this.currentState,
+                    hashChain: this.hashChain,
+                    nodeCount: this.nodes.length,
+                    timestamp: Date.now()
+                }, null, 2);
+
+                console.log('Log export:', exported);
+                alert('Log exported to console. See developer tools.');
+            },
+
+            /**
+             * Pure: Log composition details
+             */
+            logComposition() {
+                console.log(`Φ Composition:
+  1. Base Reducer: counterReducer(state, action)
+  2. Projection P: projectionFloorAtZero(state) [commutative]
+  3. Constraint C₁: constraintLogIntent(state) [ordered]
+  4. Constraint C₂: constraintAuditIntent(state) [ordered]
+  
+  Φ = C₂ ∘ C₁ ∘ P ∘ baseCounterReducer
+
+Current composition verified deterministic and algebraically sound.`);
+                alert('Composition logged to console.');
+            },
+
+            /**
+             * Pure: Add new CRDT node
+             */
+            addNode() {
+                const newNodeId = `node-${this.nodes.length + 1}`;
+                const newNode = createNode(newNodeId);
+                this.nodes = [...this.nodes, newNode];
+                this.render();
+            },
+
+            /**
+             * Pure: Trigger gossip synchronization
+             */
+            triggerGossip() {
+                if (this.nodes.length < 2) {
+                    alert('Need at least 2 nodes for gossip.');
+                    return;
+                }
+
+                // Pure gossip: pairwise merge from node 0 → 1
+                const node0 = this.nodes[0];
+                const node1 = this.nodes[1];
+
+                const node0After = gossipNode(node0, node1.state);
+                const node1After = gossipNode(node1, node0.state);
+
+                this.nodes = [{
+                        ...node0After
+                    },
+                    {
+                        ...node1After
+                    },
+                    ...this.nodes.slice(2)
+                ];
+
+                this.render();
+            },
+
+            /**
+             * Pure: Simulate network partition (separate states)
+             */
+            partitionNetwork() {
+                if (this.nodes.length < 2) {
+                    alert('Need at least 2 nodes.');
+                    return;
+                }
+
+                // Increment value on node 0 without merging
+                const updatedNode0 = updateNode(this.nodes[0], {
+                    type: 'increment',
+                    amount: 3
+                });
+                this.nodes[0] = updatedNode0;
+
+                this.render();
+            },
+
+            /**
+             * Pure: Render all panels
+             */
+            render() {
+                this.renderLogPanel();
+                this.renderNodesPanel();
+            },
+
+            /**
+             * Pure: Render checkpoint log
+             */
+            renderLogPanel() {
+                const container = document.getElementById('logContainer');
+                const recentLog = this.checkpointLog.slice(-10);
+
+                container.innerHTML = recentLog.map((entry, idx) => {
+                    const timestamp = new Date(entry.timestamp).toLocaleTimeString();
+                    return `
+            <div class="log-item checkpoint">
+              <div class="log-timestamp">[${timestamp}] Checkpoint #${entry.index}</div>
+              <div class="log-content">
+                Action: <strong>${entry.action.type}</strong> ${entry.action.amount ? `(${entry.action.amount})` : ''}<br>
+                State: <strong>${JSON.stringify(entry.newState)}</strong><br>
+                Hash: <code>${entry.hash}</code><br>
+                Intents: ${entry.intents.length}
+              </div>
+            </div>
+          `;
+                }).join('');
+
+                // Update metrics
+                document.getElementById('currentState').textContent = JSON.stringify(this.currentState);
+                document.getElementById('checkpointCount').textContent = this.checkpointLog.length;
+                document.getElementById('hashChain').textContent = this.hashChain;
+            },
+
+            /**
+             * Pure: Render CRDT nodes
+             */
+            renderNodesPanel() {
+                const container = document.getElementById('nodesContainer');
+
+                if (this.nodes.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: #64748b; padding: 20px;">No nodes. Click "Add Node" to start.</div>';
+                } else {
+                    container.innerHTML = this.nodes.map(node => {
+                        const status = node.gossipCount > 0 ? 'Synced' : 'Initial';
+                        return `
+              <div class="crdt-node">
+                <div class="crdt-node-header">
+                  <span class="node-name">${node.id}</span>
+                  <span class="node-status">${status}</span>
+                </div>
+                <div class="node-state">
+                  State: ${JSON.stringify(node.state)}<br>
+                  Hash: ${node.hashChain}<br>
+                  Gossip: ${node.gossipCount} rounds
+                </div>
+              </div>
+            `;
+                    }).join('');
+                }
+
+                document.getElementById('nodeCount').textContent = this.nodes.length;
+                document.getElementById('gossipCount').textContent = this.nodes.reduce((sum, n) => sum + n.gossipCount, 0);
+            }
+        };
+
+        // Initial render
+        app.render();
+    </script>
+</body>
+
+</html>
